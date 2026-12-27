@@ -1,0 +1,12 @@
+<resources>
+    <string name="access_desc">Jump Desktop에서 외장 키보드의 Alt와 Windows 키를 맥의 ⌘와 ⌥로 바꿉니다. Caps Lock 또는 한/영 키로 두벌식과 영문을 전환합니다. 직접 연 키 테스트에서도 동작합니다. 입력 기록을 남기거나 네트워크로 전송하지 않습니다.</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#176251</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">#F4F6F2</item>
+        <item name="android:statusBarColor">#F4F6F2</item>
+        <item name="android:navigationBarColor">#F4F6F2</item>
+    </style>
+</resources>
