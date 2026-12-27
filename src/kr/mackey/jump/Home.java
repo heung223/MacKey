@@ -145,7 +145,7 @@ public final class Home extends Activity {
         mapping(card,"Caps Lock · 한/영","한글  ↔  ABC");
         mapping(card,"Shift + Caps Lock","태블릿 한글로 전환");
         mapping(card,"Ctrl + Caps Lock","맥 조합 ↔ 태블릿 조합");
-        mapping(card,"MX 뒤로 · 앞으로","⌘ [  ·  ⌘ ]");
+        mapping(card,"마우스 옆 버튼","뒤로 ⌘ [  ·  앞으로 ⌘ ]");
         add(card,root,16);
 
         direct = new Switch(this);
@@ -188,7 +188,7 @@ public final class Home extends Activity {
         mouse = button("",false);
         mouse.setOnClickListener(v -> configureMouse());
         add(mouse,root,12);
-        add(label("MX Master 3S 옆 버튼으로 Jump가 닫히면 호환 모드를 켜세요. MacKey 외장 키보드 입력을 켜야 합니다.",14,SUB,false),root,6);
+        add(label("외장 마우스 옆 버튼으로 Jump가 닫히면 호환 모드를 켜세요. MacKey 외장 키보드 입력을 켜야 합니다.",14,SUB,false),root,6);
 
         LinearLayout actions = box(true);
         toggle = button("",false);
@@ -219,9 +219,9 @@ public final class Home extends Activity {
             return;
         }
         boolean available = MouseIme.available(this);
-        new AlertDialog.Builder(this).setTitle("MX 마우스 호환 모드")
-                .setMessage("Jump의 입력창과 키 테스트에서만 키보드를 MacKey MX로 자동 전환하고, 나가면 이전 키보드로 복귀합니다. 이 모드는 외장 키보드 전용이며 화면 키보드가 없습니다.\n\n입력기는 키 입력을 받을 수 있습니다. MacKey는 입력을 기록하거나 네트워크로 전송하지 않습니다."
-                    + (available ? "" : "\n\n설정에서 MacKey MX를 켠 뒤 뒤로 가면 이 모드가 켜집니다. 기본 키보드는 바꾸지 마세요."))
+        new AlertDialog.Builder(this).setTitle("마우스 호환 모드")
+                .setMessage("Jump의 입력창과 키 테스트에서만 키보드를 MacKey Mouse로 자동 전환하고, 나가면 이전 키보드로 복귀합니다. 이 모드는 외장 키보드 전용이며 화면 키보드가 없습니다.\n\n입력기는 키 입력을 받을 수 있습니다. MacKey는 입력을 기록하거나 네트워크로 전송하지 않습니다."
+                    + (available ? "" : "\n\n설정에서 MacKey Mouse를 켠 뒤 뒤로 가면 이 모드가 켜집니다. 기본 키보드는 바꾸지 마세요."))
                 .setPositiveButton(available ? "자동 전환 켜기" : "키보드 설정 열기",(d,w) -> {
                     if (available) {
                         prefs.edit().putBoolean(MouseIme.OPT_IN,true).apply();
@@ -243,7 +243,7 @@ public final class Home extends Activity {
         boolean ready = MacService.live != null;
         boolean on = ready && active();
         boolean mx = prefs.getBoolean(MouseIme.OPT_IN,false) && MouseIme.available(this);
-        mouse.setText(mx ? "MX 마우스 호환 모드 끄기" : "MX 마우스 호환 모드 설정");
+        mouse.setText(mx ? "마우스 호환 모드 끄기" : "마우스 호환 모드 설정");
         mouse.setEnabled(mx || (on && direct.isChecked()));
         mouse.setAlpha(mouse.isEnabled() ? 1 : 0.45f);
         host.setChecked(prefs.getBoolean(MacService.HOST,false));

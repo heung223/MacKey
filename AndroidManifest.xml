@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="kr.mackey.jump"
-    android:versionCode="13" android:versionName="1.2.9">
+    android:versionCode="14" android:versionName="1.3.0">
     <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="35" />
     <queries>
         <package android:name="com.p5sys.jump.android"/>
@@ -14,7 +14,7 @@
             </intent-filter>
         </activity>
         <service android:name=".MouseIme" android:permission="android.permission.BIND_INPUT_METHOD"
-            android:exported="true" android:label="MacKey MX">
+            android:exported="true" android:label="MacKey Mouse">
             <intent-filter>
                 <action android:name="android.view.InputMethod"/>
             </intent-filter>

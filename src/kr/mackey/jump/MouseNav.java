@@ -8,13 +8,24 @@ import static android.view.KeyEvent.*;
 final class MouseNav {
     private MouseNav() {}
 
-    static int bracket(int vendor, int product, int key, int scan) {
-        if (vendor != 0x046d || product != 0xb034) return 0;
+    private static boolean mouseSource(int sources) {
+        return (sources & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE
+                || (sources & InputDevice.SOURCE_MOUSE_RELATIVE) == InputDevice.SOURCE_MOUSE_RELATIVE;
+    }
+
+    static int bracket(boolean external, int sources, int eventSource, int keyboardType, int key, int scan) {
+        if (!external || !mouseSource(sources) || scan == 14) return 0;
+        // Some receivers expose a single device for both a keyboard and a mouse.
+        // A keyboard event from such a device needs a mouse button scan code.
+        boolean backButton = scan == 275 || scan == 278;
+        boolean forwardButton = scan == 276 || scan == 277;
+        if (!mouseSource(eventSource) && keyboardType == InputDevice.KEYBOARD_TYPE_ALPHABETIC
+                && !backButton && !forwardButton) return 0;
         if (key == KEYCODE_BACK) return KEYCODE_LEFT_BRACKET;
         if (key == KEYCODE_FORWARD) return KEYCODE_RIGHT_BRACKET;
         if (key == KEYCODE_UNKNOWN) {
-            if (scan == 275 || scan == 278) return KEYCODE_LEFT_BRACKET;
-            if (scan == 276 || scan == 277) return KEYCODE_RIGHT_BRACKET;
+            if (backButton) return KEYCODE_LEFT_BRACKET;
+            if (forwardButton) return KEYCODE_RIGHT_BRACKET;
         }
         return 0;
     }
@@ -22,8 +33,9 @@ final class MouseNav {
     static int bracket(KeyEvent event) {
         if (event.getAction() == ACTION_MULTIPLE || event.getDeviceId() < 0) return 0;
         InputDevice device = event.getDevice();
-        return device == null ? 0 : bracket(device.getVendorId(), device.getProductId(),
-                event.getKeyCode(), event.getScanCode());
+        if (device == null || device.isVirtual()) return 0;
+        return bracket(device.isExternal(), device.getSources(), event.getSource(),
+                device.getKeyboardType(), event.getKeyCode(), event.getScanCode());
     }
 
     private static int keyboard() {

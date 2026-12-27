@@ -1,5 +1,6 @@
 package kr.mackey.jump;
 import static android.view.KeyEvent.*;
+import static android.view.InputDevice.*;
 import java.util.ArrayList;
 import java.util.Arrays;
 public class MouseNavTest {
@@ -8,12 +9,25 @@ public class MouseNavTest {
         for (int dir = 0; dir < 2; dir++) {
             int bracket = dir == 0 ? KEYCODE_LEFT_BRACKET : KEYCODE_RIGHT_BRACKET;
             int key = dir == 0 ? KEYCODE_BACK : KEYCODE_FORWARD;
-            check(MouseNav.bracket(0x46d,0xb034,key,0)==bracket);
-            check(MouseNav.bracket(0x46d,0xb034,0,275+dir)==bracket);
-            check(MouseNav.bracket(0x46d,0xb034,0,278-dir)==bracket);
-            check(MouseNav.bracket(0x46d,0xb030,key,0)==0);
-            check(MouseNav.bracket(0,0,key,0)==0);
-            check(MouseNav.bracket(0x46d,0xb034,KEYCODE_HOME,0)==0);
+            int mouse = SOURCE_MOUSE;
+            int composite = mouse | SOURCE_KEYBOARD;
+            int none = KEYBOARD_TYPE_NONE;
+            int keyboard = KEYBOARD_TYPE_ALPHABETIC;
+            check(MouseNav.bracket(true,mouse,mouse,none,key,0)==bracket);
+            check(MouseNav.bracket(true,mouse,mouse,none,KEYCODE_UNKNOWN,275+dir)==bracket);
+            check(MouseNav.bracket(true,mouse,mouse,none,KEYCODE_UNKNOWN,278-dir)==bracket);
+            check(MouseNav.bracket(true,SOURCE_MOUSE_RELATIVE,SOURCE_MOUSE_RELATIVE,none,key,0)==bracket);
+            check(MouseNav.bracket(true,composite,SOURCE_KEYBOARD,none,key,0)==bracket);
+            check(MouseNav.bracket(true,composite,SOURCE_KEYBOARD,keyboard,key,275+dir)==bracket);
+            check(MouseNav.bracket(true,composite,mouse,keyboard,key,0)==bracket);
+            check(MouseNav.bracket(false,mouse,mouse,none,key,0)==0);
+            check(MouseNav.bracket(true,SOURCE_KEYBOARD,SOURCE_KEYBOARD,keyboard,key,0)==0);
+            check(MouseNav.bracket(true,SOURCE_KEYBOARD,SOURCE_KEYBOARD,keyboard,KEYCODE_UNKNOWN,275+dir)==0);
+            check(MouseNav.bracket(true,composite,SOURCE_KEYBOARD,keyboard,key,158)==0);
+            check(MouseNav.bracket(true,composite,SOURCE_KEYBOARD,keyboard,key,14)==0);
+            check(MouseNav.bracket(true,SOURCE_TOUCHSCREEN,SOURCE_TOUCHSCREEN,none,key,0)==0);
+            check(MouseNav.bracket(true,mouse,mouse,none,KEYCODE_HOME,0)==0);
+            check(MouseNav.bracket(true,mouse,mouse,none,KEYCODE_UNKNOWN,272)==0);
             ArrayList<Integer> keys = new ArrayList<>();
             MouseNav.Output output = (action,k,mods,scan) -> {
                 check((mods & META_META_ON) != 0 || (action == ACTION_UP && k == KEYCODE_META_LEFT));
@@ -26,6 +40,6 @@ public class MouseNavTest {
             MouseNav.chord(bracket,META_META_ON|META_META_LEFT_ON,output);
             check(keys.equals(Arrays.asList(bracket,-bracket)));
         }
-        System.out.println("MX 3S back, forward, scans, unrelated device, Cmd held/released OK");
+        System.out.println("External mouse buttons, combined receivers, keyboard isolation and Command state OK");
     }
 }
