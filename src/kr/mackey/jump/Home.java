@@ -140,6 +140,7 @@ public final class Home extends Activity {
         card.setBackground(fill(Color.WHITE,20));
         add(label("외장 키보드  →  Mac",14,SUB,true),card,0);
         mapping(card,"왼쪽 Alt","⌘  Command");
+        mapping(card,"왼쪽 Alt + C / V","복사 / 붙여넣기");
         mapping(card,"Windows","⌥  Option");
         mapping(card,"Win + Backspace","이전 단어 삭제");
         mapping(card,"Caps Lock · 한/영","한글  ↔  ABC");
@@ -303,7 +304,7 @@ public final class Home extends Activity {
     private void showTest() {
         LinearLayout panel = box(false);
         panel.setPadding(dp(24),dp(12),dp(24),dp(8));
-        add(label("태블릿 조합에서는 ‘안녕하세요’를 시험하세요. 맥 조합에서는 여기서 영문 키가 표시되고 한글은 원격 맥에서 확인합니다.",15,SUB,false),panel,0);
+        add(label("왼쪽 Alt와 다른 키를 함께 눌러 보세요. 예를 들어 Alt + C를 누르면 ⌘ C가 표시됩니다. 맥의 실제 동작은 Jump에서 확인하세요.",15,SUB,false),panel,0);
         TextView result = label("입력 대기 중",22,GREEN,true);
         result.setGravity(Gravity.CENTER);
         result.setBackground(fill(0xffe8f3e3,12));
@@ -317,7 +318,7 @@ public final class Home extends Activity {
         receiver.setCursorVisible(false);
         receiver.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         receiver.setOnKeyListener((v,k,e) -> {
-            if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_ESCAPE) return false;
+            if (k == KeyEvent.KEYCODE_BACK || (k == KeyEvent.KEYCODE_ESCAPE && !e.isMetaPressed())) return false;
             if (!e.isMetaPressed() && !e.isAltPressed() && !e.isCtrlPressed()
                     && (e.isPrintingKey() || k == KeyEvent.KEYCODE_DEL || k == KeyEvent.KEYCODE_SPACE)) return false;
             if (e.getAction() == KeyEvent.ACTION_DOWN) {
@@ -332,10 +333,16 @@ public final class Home extends Activity {
                         case KeyEvent.KEYCODE_LEFT_BRACKET: key = "["; break;
                         case KeyEvent.KEYCODE_RIGHT_BRACKET: key = "]"; break;
                         case KeyEvent.KEYCODE_DPAD_LEFT: key = "←"; break;
+                        case KeyEvent.KEYCODE_DPAD_RIGHT: key = "→"; break;
+                        case KeyEvent.KEYCODE_DPAD_UP: key = "↑"; break;
+                        case KeyEvent.KEYCODE_DPAD_DOWN: key = "↓"; break;
+                        case KeyEvent.KEYCODE_ENTER: key = "Return"; break;
+                        case KeyEvent.KEYCODE_ESCAPE: key = "Esc"; break;
+                        case KeyEvent.KEYCODE_FORWARD_DEL: key = "Delete"; break;
                         case KeyEvent.KEYCODE_DEL: key = "Backspace"; break;
                         case KeyEvent.KEYCODE_SPACE: key = "Space"; break;
                         case KeyEvent.KEYCODE_TAB: key = "Tab"; break;
-                        default: key = "일반 키";
+                        default: key = KeyEvent.keyCodeToString(k).replace("KEYCODE_", "");
                     }
                     result.setText(mods + key);
                 } else result.setText(mods);

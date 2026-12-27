@@ -6,6 +6,25 @@ public class KeyboardShortcutTest {
         if (want != actual) throw new AssertionError("expected "+want+", received "+actual);
     }
     public static void main(String[] args) {
+        int cmd = META_META_ON | META_META_LEFT_ON;
+        int leftAlt = META_ALT_ON | META_ALT_LEFT_ON;
+        if (!KeyboardShortcut.commandHeld(leftAlt,false) || !KeyboardShortcut.commandHeld(0,true)
+                || KeyboardShortcut.commandHeld(META_ALT_ON | META_ALT_RIGHT_ON,false)
+                || KeyboardShortcut.commandHeld(META_META_ON | META_META_LEFT_ON,false)
+                || KeyboardShortcut.commandHeld(0,false))
+            throw new AssertionError("Physical Command detection");
+        if (KeyboardShortcut.commandModifiers(0,leftAlt)!=cmd
+                || KeyboardShortcut.commandModifiers(cmd,0)!=cmd
+                || KeyboardShortcut.commandModifiers(0,leftAlt|META_SHIFT_RIGHT_ON)
+                    !=(cmd|META_SHIFT_ON|META_SHIFT_RIGHT_ON)
+                || KeyboardShortcut.commandModifiers(cmd,leftAlt|META_CTRL_ON|META_META_ON)
+                    !=(cmd|META_CTRL_ON|META_ALT_ON|META_ALT_LEFT_ON))
+            throw new AssertionError("Shortcut modifiers");
+        if (KeyboardShortcut.commandKey(KEYCODE_BACK,1)!=KEYCODE_ESCAPE
+                || KeyboardShortcut.commandKey(KEYCODE_BACK,14)!=KEYCODE_BACK
+                || KeyboardShortcut.commandKey(KEYCODE_BACK,158)!=KEYCODE_BACK)
+            throw new AssertionError("Escape vs Back");
+        System.out.println("Left Alt, missing modifier down, Shift, Control, Option, Escape and Back OK");
         if (!KeyboardShortcut.wordDeleteCandidate(KEYCODE_BACK,14,0,false)
                 || !KeyboardShortcut.wordDeleteCandidate(KEYCODE_DEL,14,META_META_ON,false)
                 || !KeyboardShortcut.wordDeleteCandidate(KEYCODE_DEL,14,0,true)

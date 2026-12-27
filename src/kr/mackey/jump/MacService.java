@@ -27,6 +27,8 @@ public final class MacService extends AccessibilityService implements InputManag
     private final Map<Integer, KeyEvent> pressed = new LinkedHashMap<>();
     private InputMethod.AccessibilityInputConnection channel;
     private int deviceId;
+    private final java.util.Set<Integer> commandKeys = new java.util.HashSet<>();
+    private boolean syntheticCommand;
     static final String LOCAL = "localDubeol";
     static final String KOREAN = "useHangul";
     static final String FAST = "fastHangul";
@@ -165,6 +167,8 @@ public final class MacService extends AccessibilityService implements InputManag
     void releaseKeys() {
         clearComposition();
         typed.clear();
+        commandKeys.clear();
+        syntheticCommand = false;
         if (channel != null) {
             KeyEvent[] held = pressed.values().toArray(new KeyEvent[0]);
             for (int i = held.length - 1; i >= 0; i--) {
@@ -368,6 +372,33 @@ public final class MacService extends AccessibilityService implements InputManag
         Toast.makeText(this, "Jump 화면 아래의 키보드 버튼을 눌러 주세요.", Toast.LENGTH_SHORT).show();
     }
 
+    // A real Alt press stays held across shortcuts, including repeated Tab presses.
+    // If only the chord reaches us, pair the missing modifier with the last key-up.
+    private void sendCommand(KeyEvent event, int key, boolean down) {
+        int state = KeyboardShortcut.commandModifiers(meta(), event.getMetaState());
+        if (down && !pressed.containsKey(KEYCODE_ALT_LEFT)) {
+            pressed.put(KEYCODE_ALT_LEFT, new KeyEvent(event.getEventTime(), event.getEventTime(),
+                    ACTION_DOWN, KEYCODE_ALT_LEFT, 0, 0, event.getDeviceId(), 56, 0,
+                    InputDevice.SOURCE_KEYBOARD));
+            syntheticCommand = true;
+            send(pressed.get(KEYCODE_ALT_LEFT), KEYCODE_META_LEFT, ACTION_DOWN,
+                    state, 0, event.getEventTime());
+        }
+        if (down) {
+            commandKeys.add(key);
+            pressed.putIfAbsent(key, new KeyEvent(event));
+        } else {
+            commandKeys.remove(key);
+            pressed.remove(key);
+        }
+        send(event, key, event.getAction(), state, event.getRepeatCount(), event.getEventTime());
+        if (!down && syntheticCommand && commandKeys.isEmpty()) {
+            KeyEvent modifier = pressed.remove(KEYCODE_ALT_LEFT);
+            syntheticCommand = false;
+            if (modifier != null) send(modifier, KEYCODE_META_LEFT, ACTION_UP, meta(), 0, event.getEventTime());
+        }
+    }
+
     @Override protected boolean onKeyEvent(KeyEvent event) {
         int key = event.getKeyCode();
         if ((key == KEYCODE_BACK || key == KEYCODE_FORWARD || key == KEYCODE_UNKNOWN) && mouse(event)) return true;
@@ -378,6 +409,10 @@ public final class MacService extends AccessibilityService implements InputManag
         if (device == null || !device.isExternal() || device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC)
             return false;
         boolean windowsDown = deviceId == event.getDeviceId() && pressed.containsKey(KEYCODE_META_LEFT);
+        boolean altDown = deviceId == event.getDeviceId() && pressed.containsKey(KEYCODE_ALT_LEFT);
+        boolean command = KeyboardShortcut.commandHeld(event.getMetaState(), altDown);
+        if (command || (deviceId == event.getDeviceId() && commandKeys.contains(KEYCODE_ESCAPE)))
+            key = KeyboardShortcut.commandKey(key, event.getScanCode());
         boolean wordDelete = KeyboardShortcut.wordDeleteCandidate(key, event.getScanCode(),
                 event.getMetaState(), windowsDown);
         if (key == KEYCODE_BACK) {
@@ -401,7 +436,7 @@ public final class MacService extends AccessibilityService implements InputManag
                 || key == KEYCODE_LANGUAGE_SWITCH || key == KEYCODE_ALT_RIGHT
                 || event.getScanCode() == 122;
         if (info == null || !eligible(info.packageName) || active == null) {
-            if (wordDelete || language || key == KEYCODE_ALT_LEFT || key == KEYCODE_META_LEFT)
+            if (wordDelete || language || command || key == KEYCODE_ALT_LEFT || key == KEYCODE_META_LEFT)
                 showInputHint(event);
             return wordDelete;
         }
@@ -409,14 +444,20 @@ public final class MacService extends AccessibilityService implements InputManag
         boolean down = event.getAction() == ACTION_DOWN;
         if (!down && typed.remove(key)) return true;
         boolean held = pressed.containsKey(key);
+        if (key == KEYCODE_ALT_LEFT && syntheticCommand) {
+            syntheticCommand = false;
+            if (down) return true;
+        }
+        boolean shortcut = !language && flag(key) == 0 && (commandKeys.contains(key)
+                || (down && !held && command));
         if (language && (!down || event.getRepeatCount() > 0)) return true;
         if (!held && (!down || (event.getRepeatCount() > 0 && !typed.contains(key)))) return false;
-        if (!held && !language && flag(key) == 0 && meta() == 0 && !directTyping(key, event))
+        if (!held && !language && !shortcut && flag(key) == 0 && meta() == 0 && !directTyping(key, event))
             return false;
         deviceId = event.getDeviceId();
         channel = active;
         try {
-            if (down && !held && !language && typeHangul(event,info)) {
+            if (down && !held && !language && !shortcut && typeHangul(event,info)) {
                 if (jump(info.packageName)) sentOnce = true;
                 return true;
             }
@@ -424,7 +465,9 @@ public final class MacService extends AccessibilityService implements InputManag
                 flush();
                 pace.reset();
             }
-            if (language) {
+            if (shortcut) {
+                sendCommand(event, key, down);
+            } else if (language) {
                 switchLanguage(event);
             } else {
                 if (down && !held) {
